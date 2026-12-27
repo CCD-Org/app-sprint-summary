@@ -1,5 +1,12 @@
 # app-sprint-summary
 
+**Sprint summary** - aplikacja Forge (Story FRG-12): widget nowych dashboardow Jira (`dashboards:widget`), zamiennik aplikacji Connect *Sprint Summary Gadget* (`pl.hobly.at.onepager`), ktorej nie da sie przeniesc na nowe dashboardy.
+
+- **Ustawienia widgetu**: tablica; opcjonalny filtr zawezajacy; kolumny = nazwa + zbior statusow (domyslnie OPEN / DONE wg kategorii statusow); kolumny *Total* i *Not estimated* (wl./wyl.); liczba zamknietych sprintow; story points i/lub liczba zgloszen; wierszy na strone.
+- **Widok**: nazwa tablicy (link), tabela sprintow - ostatnie N zamknietych, aktywne, przyszle - z wartosciami `SP (CT)`; paginacja.
+- Liczone z uprawnieniami ogladajacego (`asUser`); story points z pola estymacji tablicy; bez pod-zadan.
+- Logika w `src/lib/summary.js` (testy: `npm test`).
+
 Komponent zespolu **FRG** na platformie CI/CD (symulacja). 1 komponent = 1 repo.
 
 Zasady:

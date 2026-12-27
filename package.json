@@ -1,0 +1,21 @@
+{
+  "name": "app-sprint-summary",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Forge: Sprint summary - widget nowych dashboardow Jira (zamiennik aplikacji Connect Sprint Summary Gadget)",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@forge/api": "^8.6.0",
+    "@forge/bridge": "^7.5.0",
+    "@forge/dashboards-bridge": "^3.0.0",
+    "@forge/hooks": "^2.1.1",
+    "@forge/react": "^12.6.1",
+    "@forge/resolver": "^2.0.2",
+    "react": "^18.3.1"
+  },
+  "overrides": {
+    "prosemirror-view": "^1.42.3"
+  }
+}

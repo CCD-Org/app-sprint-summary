@@ -1,0 +1,103 @@
+// Sprint summary - pure logic (no Forge imports), unit-tested in test/summary.test.mjs.
+
+export const LIMITS = { columns: 8, closedSprints: 20, pageSize: 50 };
+
+const int = (v, def, min, max) => {
+  const n = Number.parseInt(v, 10);
+  return Number.isFinite(n) ? Math.min(Math.max(n, min), max) : def;
+};
+const digits = (v) => (/^\d+$/.test(String(v ?? '').trim()) ? String(v).trim() : '');
+
+/** Widget configuration, as saved by the edit view. Returns { config, errors }. */
+export function normaliseConfig(raw = {}) {
+  const errors = [];
+  const columns = (Array.isArray(raw.columns) ? raw.columns : [])
+    .map((c) => ({ name: String(c?.name || '').trim().slice(0, 40), statuses: [...new Set((c?.statuses || []).map(String).filter((s) => /^\d+$/.test(s)))] }))
+    .filter((c) => c.name || c.statuses.length);
+  const config = {
+    boardId: digits(raw.boardId),
+    boardName: String(raw.boardName || ''),
+    filterId: digits(raw.filterId),
+    filterName: String(raw.filterName || ''),
+    columns: columns.slice(0, LIMITS.columns),
+    showTotal: raw.showTotal !== false,
+    showNotEstimated: raw.showNotEstimated !== false,
+    closedSprints: int(raw.closedSprints, 2, 0, LIMITS.closedSprints),
+    storyPoints: raw.storyPoints === true,
+    items: raw.items !== false,
+    pageSize: int(raw.pageSize, 10, 1, LIMITS.pageSize),
+  };
+  if (!config.boardId) errors.push('Select a board.');
+  if (columns.length > LIMITS.columns) errors.push(`At most ${LIMITS.columns} columns.`);
+  config.columns.forEach((c, i) => {
+    if (!c.name) errors.push(`Column ${i + 1}: enter a name.`);
+    if (!c.statuses.length) errors.push(`Column ${c.name || i + 1}: choose at least one status.`);
+  });
+  if (!config.storyPoints && !config.items) errors.push('Choose story points, items count or both.');
+  return { config, errors };
+}
+
+/** Default columns from the statuses' categories: OPEN = not done, DONE = done. statuses: [{id, category}] */
+export function defaultColumns(statuses = []) {
+  const open = statuses.filter((s) => s.category !== 'done').map((s) => String(s.id));
+  const done = statuses.filter((s) => s.category === 'done').map((s) => String(s.id));
+  return [{ name: 'OPEN', statuses: open }, { name: 'DONE', statuses: done }].filter((c) => c.statuses.length);
+}
+
+const time = (s, ...fields) => {
+  for (const f of fields) if (s[f]) return Date.parse(s[f]);
+  return 0;
+};
+
+/** Rows to show, like the board: the last `closedCount` closed sprints (oldest first), then active, then future (board order). */
+export function orderSprints(sprints = [], closedCount = 2) {
+  const closed = sprints.filter((s) => s.state === 'closed')
+    .sort((a, b) => time(b, 'completeDate', 'endDate') - time(a, 'completeDate', 'endDate'))
+    .slice(0, closedCount)
+    .reverse();
+  const active = sprints.filter((s) => s.state === 'active').sort((a, b) => time(a, 'startDate') - time(b, 'startDate'));
+  const future = sprints.filter((s) => s.state === 'future');
+  return [...closed, ...active, ...future];
+}
+
+/** Story points of an issue, or null when not estimated. */
+export function pointsOf(fields, spField) {
+  const v = spField ? fields?.[spField] : null;
+  return typeof v === 'number' && Number.isFinite(v) ? v : null;
+}
+
+/** Aggregates one sprint's issues: [{ fields: { status: { id }, [spField]: number } }] */
+export function summarise(issues, columns, spField) {
+  const zero = () => ({ count: 0, points: 0 });
+  const cells = columns.map(zero);
+  const total = zero();
+  let notEstimated = 0;
+  for (const i of issues) {
+    const status = String(i.fields?.status?.id ?? '');
+    const pts = pointsOf(i.fields, spField);
+    if (pts === null) notEstimated += 1;
+    total.count += 1;
+    total.points += pts || 0;
+    columns.forEach((c, k) => {
+      if (c.statuses.includes(status)) { cells[k].count += 1; cells[k].points += pts || 0; }
+    });
+  }
+  const round = (c) => ({ ...c, points: Math.round(c.points * 10) / 10 });
+  return { cells: cells.map(round), total: round(total), notEstimated };
+}
+
+/** Cell text like the old gadget: "SP (CT)", "SP" or "(CT)". */
+export function formatCell(cell, { storyPoints, items }) {
+  const parts = [];
+  if (storyPoints) parts.push(String(cell.points));
+  if (items) parts.push(`(${cell.count})`);
+  return parts.join(' ');
+}
+
+export const measureHint = ({ storyPoints, items }) => [storyPoints ? 'SP' : '', items ? '(CT)' : ''].filter(Boolean).join(' ');
+
+/** JQL for a sprint's issues on the board: no sub-tasks, optionally narrowed by a saved filter's JQL. */
+export function sprintJql(filterJql) {
+  const base = 'issuetype not in subTaskIssueTypes()';
+  return filterJql ? `${base} AND (${filterJql})` : base;
+}

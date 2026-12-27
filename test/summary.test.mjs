@@ -51,4 +51,6 @@ test('summary per sprint: columns, total, not estimated', () => {
 test('sprint JQL excludes sub-tasks and wraps the filter', () => {
   assert.equal(sprintJql(''), 'issuetype not in subTaskIssueTypes()');
   assert.equal(sprintJql('project = A OR labels = x'), 'issuetype not in subTaskIssueTypes() AND (project = A OR labels = x)');
+  assert.equal(sprintJql('project = A ORDER BY Rank ASC', { sprintId: '12', boardFilterId: '10005' }),
+    'sprint = 12 AND filter = 10005 AND issuetype not in subTaskIssueTypes() AND (project = A)');
 });

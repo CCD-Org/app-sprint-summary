@@ -97,7 +97,12 @@ export function formatCell(cell, { storyPoints, items }) {
 export const measureHint = ({ storyPoints, items }) => [storyPoints ? 'SP' : '', items ? '(CT)' : ''].filter(Boolean).join(' ');
 
 /** JQL for a sprint's issues on the board: no sub-tasks, optionally narrowed by a saved filter's JQL. */
-export function sprintJql(filterJql) {
-  const base = 'issuetype not in subTaskIssueTypes()';
-  return filterJql ? `${base} AND (${filterJql})` : base;
+export function sprintJql(filterJql, { sprintId, boardFilterId } = {}) {
+  const parts = [];
+  if (sprintId !== undefined) parts.push(`sprint = ${Number(sprintId)}`);
+  if (boardFilterId !== undefined && boardFilterId !== null) parts.push(`filter = ${Number(boardFilterId)}`);
+  parts.push('issuetype not in subTaskIssueTypes()');
+  const extra = String(filterJql || '').replace(/\s+ORDER\s+BY\s+[\s\S]*$/i, '').trim();
+  if (extra) parts.push(`(${extra})`);
+  return parts.join(' AND ');
 }

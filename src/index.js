@@ -8,8 +8,12 @@ const TIME_BUDGET_MS = 20000;
 const resolver = new Resolver();
 
 // All Jira calls as the viewer: the widget shows only boards, sprints and issues the viewer can see.
-async function jira(path) {
-  const res = await api.asUser().requestJira(path, { headers: { Accept: 'application/json' } });
+async function jira(path, method = 'GET', body) {
+  const res = await api.asUser().requestJira(path, {
+    method,
+    headers: { Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
   const text = await res.text();
   const data = text ? JSON.parse(text) : {};
   if (!res.ok) {
@@ -61,16 +65,17 @@ async function allSprints(boardId) {
   }
 }
 
-async function sprintIssues(boardId, sprintId, jql, fields, budget) {
+// Sprint issues on this board: JQL search (sprint + board filter); the agile board-sprint-issue endpoint is being removed.
+async function sprintIssues(jql, fields, budget) {
   const issues = [];
-  let startAt = 0;
-  for (;;) {
-    const r = await jira(route`/rest/agile/1.0/board/${boardId}/sprint/${sprintId}/issue?jql=${jql}&fields=${fields}&startAt=${startAt}&maxResults=100`);
+  let nextPageToken;
+  do {
+    const r = await jira(route`/rest/api/3/search/jql`, 'POST', { jql, fields, maxResults: 100, ...(nextPageToken ? { nextPageToken } : {}) });
     issues.push(...(r.issues || []));
-    startAt += (r.issues || []).length;
-    if (startAt >= (r.total || 0) || !(r.issues || []).length) return { issues, truncated: false };
-    if (issues.length >= MAX_ISSUES_PER_SPRINT || budget()) return { issues, truncated: true };
-  }
+    nextPageToken = r.nextPageToken;
+    if (nextPageToken && (issues.length >= MAX_ISSUES_PER_SPRINT || budget())) return { issues, truncated: true };
+  } while (nextPageToken);
+  return { issues, truncated: false };
 }
 
 resolver.define('getSummary', async ({ payload }) => {
@@ -87,12 +92,11 @@ resolver.define('getSummary', async ({ payload }) => {
     const spField = conf.estimation?.type === 'field' ? conf.estimation.field?.fieldId : null;
     if (config.storyPoints && !spField) return { error: `${board.name} does not estimate with a field - use items count.` };
     const filterJql = config.filterId ? (await jira(route`/rest/api/3/filter/${config.filterId}`)).jql || '' : '';
-    const jql = sprintJql(filterJql);
-    const fields = ['status', ...(spField ? [spField] : [])].join(',');
+    const fields = ['status', ...(spField ? [spField] : [])];
     const rows = [];
     let truncated = false;
     for (const s of orderSprints(await allSprints(config.boardId), config.closedSprints)) {
-      const r = await sprintIssues(config.boardId, s.id, jql, fields, budget);
+      const r = await sprintIssues(sprintJql(filterJql, { sprintId: s.id, boardFilterId: conf.filter?.id }), fields, budget);
       truncated = truncated || r.truncated;
       rows.push({ id: String(s.id), name: s.name, state: s.state, ...summarise(r.issues, config.columns, spField) });
       if (budget()) { truncated = true; break; }

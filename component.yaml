@@ -1,3 +1,6 @@
 name: app-sprint-summary
 team: FRG
 dependsOn: []
+# FRG-32: aplikacja z app.connect.key moze byc na stronie tylko w jednym srodowisku. UAT i PROD sa na tej samej stronie
+# (hobly) - deploy jednego odinstalowuje drugie z tej strony.
+forgeExclusiveEnvironments: [uat, prod]

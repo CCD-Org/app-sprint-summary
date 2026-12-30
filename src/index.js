@@ -1,6 +1,6 @@
 import Resolver from '@forge/resolver';
 import api, { route } from '@forge/api';
-import { CONNECT_CONFIG_KEY, FORGE_CONFIG_KEY, normaliseConfig, orderSprints, savedConfig, sprintJql, summarise } from './lib/summary';
+import { CONNECT_CONFIG_KEY, FORGE_CONFIG_KEY, migrateGadget, normaliseConfig, orderSprints, savedConfig, shapeOf, sprintJql, summarise } from './lib/summary';
 
 const MAX_ISSUES_PER_SPRINT = 2000;
 const TIME_BUDGET_MS = 20000;
@@ -135,11 +135,16 @@ resolver.define('getSummary', async ({ payload }) => {
 export const handler = resolver.getDefinitions();
 
 /** FRG-30: migracja gadzetu klasycznego (zastepujacego gadzet Connect) do widgetu nowych dashboardow (Preview).
- * Zawsze READY - takze bez zapisanej konfiguracji (widget poprosi o ustawienia); SKIPPED usunalby gadzet z dashboardu.
- * Bez zapisow poza zwracanym wynikiem, wiec dryRun nie wymaga obslugi. */
-export const migrate = async ({ source } = {}) => {
-  const raw = savedConfig(source?.dashboardItem?.properties);
-  if (!raw) return { status: 'READY', result: {} };
-  const { config } = normaliseConfig(raw);
-  return { status: 'READY', result: config };
+ * FRG-35: odporna na ksztalt wejscia i bledy - zawsze READY (bez ustawien widget poprosi o konfiguracje); w logu ksztalt
+ * wejscia (klucze, bez wartosci) i wynik. Bez zapisow poza zwracanym wynikiem, wiec dryRun nie wymaga obslugi. */
+export const migrate = async (event, context) => {
+  try {
+    const out = migrateGadget(event);
+    console.log('migrate', JSON.stringify({ input: shapeOf(event), context: shapeOf(context, 2), dryRun: event?.dryRun,
+      configured: Object.keys(out.result).length > 0 }));
+    return out;
+  } catch (e) {
+    console.error('migrate failed', String(e?.stack || e), JSON.stringify({ input: shapeOf(event) }));
+    return { status: 'READY', result: {} };
+  }
 };

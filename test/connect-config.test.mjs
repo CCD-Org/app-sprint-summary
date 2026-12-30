@@ -53,3 +53,18 @@ test('saved config: gadgetConfiguration as a preference list [{ name, value }]',
   assert.equal(savedConfig([{ name: 'other', value: 'x' }, null]), null);
   assert.equal(savedConfig([]), null);
 });
+
+test('migration: any input shape -> READY, settings from properties (JSON text) or gadgetConfiguration', async () => {
+  const { migrateGadget, shapeOf } = await import('../src/lib/summary.js');
+  const props = { configuration: JSON.stringify(CONNECT), isConfigured: 'true' };
+  const direct = migrateGadget({ source: { dashboardItem: { properties: props } }, dryRun: true });
+  assert.equal(direct.status, 'READY');
+  assert.equal(direct.result.boardId, '14');
+  assert.equal(migrateGadget({ payload: { source: { dashboardItem: { properties: props } } } }).result.pageSize, 5);
+  assert.equal(migrateGadget({ source: { gadget: { gadgetConfiguration: [{ name: 'configuration', value: JSON.stringify(CONNECT) }] } } }).result.boardId, '14');
+  for (const bad of [null, undefined, {}, 'x', { source: null }, { source: { dashboardItem: { properties: null } } }]) {
+    assert.deepEqual(migrateGadget(bad), { status: 'READY', result: {} });
+  }
+  assert.deepEqual(shapeOf({ source: { dashboardItem: { properties: { configuration: 'secret' } } }, dryRun: true }),
+    { source: { dashboardItem: { properties: 'object' } }, dryRun: 'boolean' });
+});

@@ -149,3 +149,26 @@ export function savedConfig(properties) {
   const connect = parsed(props[CONNECT_CONFIG_KEY]);
   return connect ? fromConnectConfig(connect) : null;
 }
+
+/** FRG-35: zrodlo migracji z wywolania Forge - dokumentacja: { source }, ale bez gwarancji opakowania (payload/body). */
+export function migrationSource(event) {
+  const e = event && typeof event === 'object' ? event : {};
+  return e.source || e.payload?.source || e.body?.source || e.event?.source || null;
+}
+
+/** Wejscie migracji gadzetu -> { status: 'READY', result } (zawsze READY: bez ustawien widget poprosi o konfiguracje;
+ * SKIPPED usunalby gadzet z dashboardu). Ustawienia: wlasciwosci elementu dashboardu, w zapasie gadgetConfiguration. */
+export function migrateGadget(event) {
+  const source = migrationSource(event);
+  const raw = savedConfig(source?.dashboardItem?.properties) || savedConfig(source?.gadget?.gadgetConfiguration);
+  return { status: 'READY', result: raw ? normaliseConfig(raw).config : {} };
+}
+
+/** Ksztalt obiektu do logu (klucze i typy, bez wartosci - ustawienia klienta nie trafiaja do logow). */
+export function shapeOf(v, depth = 3) {
+  if (Array.isArray(v)) return depth ? [v.length ? shapeOf(v[0], depth - 1) : 'empty'] : 'array';
+  if (v && typeof v === 'object') {
+    return depth ? Object.fromEntries(Object.keys(v).slice(0, 20).map((k) => [k, shapeOf(v[k], depth - 1)])) : 'object';
+  }
+  return v === null ? 'null' : typeof v;
+}

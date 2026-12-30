@@ -46,3 +46,10 @@ test('saved config: Forge save wins, Connect config as fallback, JSON strings pa
   assert.equal(savedConfig(undefined), null);
   assert.equal(savedConfig({ other: 'x' }), null);
 });
+
+test('saved config: gadgetConfiguration as a preference list [{ name, value }]', async () => {
+  const { savedConfig } = await import('../src/lib/summary.js');
+  assert.equal(savedConfig([{ name: 'configuration', value: JSON.stringify(CONNECT) }]).boardId, '14');
+  assert.equal(savedConfig([{ name: 'other', value: 'x' }, null]), null);
+  assert.equal(savedConfig([]), null);
+});

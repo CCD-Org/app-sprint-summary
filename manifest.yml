@@ -27,6 +27,10 @@ resources:
     path: icons
 app:
   id: ari:cloud:ecosystem::app/af45d191-5857-484d-bc09-13e76ce4628d
+  # FRG-30: przejecie listingu Marketplace aplikacji Connect "Sprint Summary Gadget" - jej instalacje sa zastepowane ta
+  # aplikacja. Klucz musi byc przed PIERWSZYM deployem production; potem nie da sie go dodac, zmienic ani usunac.
+  connect:
+    key: pl.hobly.at.onepager
   runtime:
     name: nodejs22.x
 permissions:

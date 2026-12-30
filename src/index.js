@@ -1,6 +1,6 @@
 import Resolver from '@forge/resolver';
 import api, { route } from '@forge/api';
-import { normaliseConfig, orderSprints, sprintJql, summarise } from './lib/summary';
+import { normaliseConfig, orderSprints, savedConfig, sprintJql, summarise } from './lib/summary';
 
 const MAX_ISSUES_PER_SPRINT = 2000;
 const TIME_BUDGET_MS = 20000;
@@ -110,3 +110,13 @@ resolver.define('getSummary', async ({ payload }) => {
 });
 
 export const handler = resolver.getDefinitions();
+
+/** FRG-30: migracja gadzetu klasycznego (zastepujacego gadzet Connect) do widgetu nowych dashboardow (Preview).
+ * Zawsze READY - takze bez zapisanej konfiguracji (widget poprosi o ustawienia); SKIPPED usunalby gadzet z dashboardu.
+ * Bez zapisow poza zwracanym wynikiem, wiec dryRun nie wymaga obslugi. */
+export const migrate = async ({ source } = {}) => {
+  const raw = savedConfig(source?.dashboardItem?.properties);
+  if (!raw) return { status: 'READY', result: {} };
+  const { config } = normaliseConfig(raw);
+  return { status: 'READY', result: config };
+};

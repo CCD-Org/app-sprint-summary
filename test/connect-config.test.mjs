@@ -34,3 +34,15 @@ test('connect config: missing or partial -> defaults and validation errors, no c
   assert.equal(noFilter.config.filterId, '');
   assert.ok(noFilter.errors.includes('Choose story points, items count or both.'));
 });
+
+test('saved config: Forge save wins, Connect config as fallback, JSON strings parsed, nothing -> null', async () => {
+  const { savedConfig } = await import('../src/lib/summary.js');
+  const forge = { boardId: '9', columns: [{ name: 'A', statuses: ['1'] }] };
+  assert.deepEqual(savedConfig({ forgeConfig: forge, configuration: CONNECT }), forge);
+  assert.equal(savedConfig({ configuration: CONNECT }).boardId, '14');
+  assert.equal(savedConfig({ configuration: JSON.stringify(CONNECT) }).pageSize, 5);   // migracja: JSON jako tekst
+  assert.deepEqual(savedConfig({ forgeConfig: JSON.stringify(forge) }), forge);
+  assert.equal(savedConfig({ forgeConfig: 'not json', configuration: '' }), null);
+  assert.equal(savedConfig(undefined), null);
+  assert.equal(savedConfig({ other: 'x' }), null);
+});

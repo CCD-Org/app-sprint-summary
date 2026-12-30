@@ -126,3 +126,24 @@ export function fromConnectConfig(c = {}) {
     pageSize: raw.recordsPerPage,
   };
 }
+
+/** Wlasciwosc elementu dashboardu, pod ktora gadzet Forge zapisuje konfiguracje. Inna niz Connect ('configuration'),
+ * zeby pierwszy zapis w Forge nie nadpisal ustawien Connect (zostaja jako zapas). */
+export const FORGE_CONFIG_KEY = 'forgeConfig';
+export const CONNECT_CONFIG_KEY = 'configuration';
+
+const parsed = (v) => {
+  if (typeof v !== 'string') return v && typeof v === 'object' ? v : null;
+  try { const o = JSON.parse(v); return o && typeof o === 'object' ? o : null; } catch { return null; }
+};
+
+/** Wlasciwosci elementu dashboardu (gadgetConfiguration gadzetu klasycznego albo source.dashboardItem.properties
+ * migracji; wartosci JSON moga przyjsc jako tekst) -> surowa konfiguracja widgetu albo null, gdy nic nie zapisano.
+ * Pierwszenstwo: zapis Forge, potem konfiguracja gadzetu Connect. */
+export function savedConfig(properties) {
+  const props = properties && typeof properties === 'object' ? properties : {};
+  const forge = parsed(props[FORGE_CONFIG_KEY]);
+  if (forge) return forge;
+  const connect = parsed(props[CONNECT_CONFIG_KEY]);
+  return connect ? fromConnectConfig(connect) : null;
+}

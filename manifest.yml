@@ -15,18 +15,54 @@ modules:
       edit:
         resource: widget-edit
         render: native
+      # FRG-30 (Preview): dashboard klasyczny -> nowy - gadzet klasyczny (a przez niego gadzet Connect) staje sie widgetem
+      # z tymi samymi ustawieniami (index.migrate).
+      migration:
+        from:
+          - sprint-summary-gadget
+        migrate:
+          function: migrate
+  # FRG-30: gadzet klasycznych dashboardow, ktory Jira pokazuje zamiast gadzetu Connect "Sprint Summary Gadget"
+  # (connectKeys = klucz dashboardItem z deskryptora Connect). Czyta zapisane ustawienia Connect. Modul usuwany 17.05.2027.
+  jira:dashboardGadget:
+    - key: sprint-summary-gadget
+      title: Sprint summary
+      description: For a board, shows the sprints' progress - issues per status column, total and not estimated.
+      thumbnail: resource:icons;sprint-summary.svg
+      resource: gadget
+      resolver:
+        function: resolver
+      render: native
+      edit:
+        resource: gadget-edit
+        render: native
+      connectKeys:
+        - one-pager-request
   function:
     - key: resolver
       handler: index.handler
+    - key: migrate
+      handler: index.migrate
 resources:
   - key: widget
     path: src/frontend/widget.jsx
   - key: widget-edit
     path: src/frontend/widget-edit.jsx
+  - key: gadget
+    path: src/frontend/gadget.jsx
+  - key: gadget-edit
+    path: src/frontend/gadget-edit.jsx
   - key: icons
     path: icons
 app:
   id: ari:cloud:ecosystem::app/af45d191-5857-484d-bc09-13e76ce4628d
+  # FRG-30: przejecie listingu Marketplace aplikacji Connect "Sprint Summary Gadget" - jej instalacje sa zastepowane ta
+  # aplikacja. Klucz musi byc przed PIERWSZYM deployem production; potem nie da sie go dodac, zmienic ani usunac.
+  connect:
+    key: pl.hobly.at.onepager
+  # FRG-30: listing Connect jest platny - wersja Forge musi miec licencjonowanie (w development/staging bez licencji).
+  licensing:
+    enabled: true
   runtime:
     name: nodejs22.x
 permissions:

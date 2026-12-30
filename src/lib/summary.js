@@ -141,7 +141,9 @@ const parsed = (v) => {
  * migracji; wartosci JSON moga przyjsc jako tekst) -> surowa konfiguracja widgetu albo null, gdy nic nie zapisano.
  * Pierwszenstwo: zapis Forge, potem konfiguracja gadzetu Connect. */
 export function savedConfig(properties) {
-  const props = properties && typeof properties === 'object' ? properties : {};
+  // Klasyczny gadgetConfiguration bywa lista preferencji [{ name, value }] zamiast obiektu (rozne strony dokumentacji).
+  const list = Array.isArray(properties) ? Object.fromEntries(properties.filter((p) => p && p.name).map((p) => [p.name, p.value])) : null;
+  const props = list || (properties && typeof properties === 'object' ? properties : {});
   const forge = parsed(props[FORGE_CONFIG_KEY]);
   if (forge) return forge;
   const connect = parsed(props[CONNECT_CONFIG_KEY]);

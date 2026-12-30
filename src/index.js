@@ -1,6 +1,6 @@
 import Resolver from '@forge/resolver';
 import api, { route } from '@forge/api';
-import { normaliseConfig, orderSprints, savedConfig, sprintJql, summarise } from './lib/summary';
+import { CONNECT_CONFIG_KEY, FORGE_CONFIG_KEY, normaliseConfig, orderSprints, savedConfig, sprintJql, summarise } from './lib/summary';
 
 const MAX_ISSUES_PER_SPRINT = 2000;
 const TIME_BUDGET_MS = 20000;
@@ -51,6 +51,29 @@ resolver.define('boardStatuses', async ({ payload }) => {
       .map((s) => ({ id: String(s.id), name: s.name, category: s.statusCategory?.key || '' }))
       .sort((a, b) => a.name.localeCompare(b.name));
     return { statuses };
+  } catch (e) { return fail(e); }
+});
+
+/** FRG-30: zapisane ustawienia gadzetu klasycznego wprost z wlasciwosci elementu dashboardu - zapas, gdy
+ * gadgetConfiguration w kontekscie nie zawiera ustawien gadzetu Connect (na POC przyszlo puste). */
+async function itemProperty(dashboardId, itemId, key) {
+  const res = await api.asUser().requestJira(route`/rest/api/3/dashboard/${dashboardId}/items/${itemId}/properties/${key}`, { headers: { Accept: 'application/json' } });
+  if (res.status === 404) return undefined;
+  if (!res.ok) throw new Error(`Jira HTTP ${res.status}`);
+  return (await res.json()).value;
+}
+
+resolver.define('gadgetConfig', async ({ context }) => {
+  try {
+    const ext = context?.extension || {};
+    const dashboardId = String(ext.dashboard?.id ?? ext.dashboardId ?? '');
+    const itemId = String(ext.gadget?.id ?? ext.gadgetId ?? '');
+    if (!/^\d+$/.test(dashboardId) || !/^\d+$/.test(itemId)) return { raw: null, reason: 'no dashboard item in context' };
+    const [forge, connect] = await Promise.all([
+      itemProperty(dashboardId, itemId, FORGE_CONFIG_KEY),
+      itemProperty(dashboardId, itemId, CONNECT_CONFIG_KEY),
+    ]);
+    return { raw: savedConfig({ [FORGE_CONFIG_KEY]: forge, [CONNECT_CONFIG_KEY]: connect }) };
   } catch (e) { return fail(e); }
 });
 

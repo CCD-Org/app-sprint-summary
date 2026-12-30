@@ -1,19 +1,20 @@
 import React, { useEffect, useState } from 'react';
-import ForgeReconciler, { Button, Inline, SectionMessage, Spinner, Stack, Text, useProductContext } from '@forge/react';
+import ForgeReconciler, { Button, Inline, SectionMessage, Spinner, Stack, Text } from '@forge/react';
 import { view } from '@forge/bridge';
-import { FORGE_CONFIG_KEY, normaliseConfig, savedConfig } from '../lib/summary';
+import { FORGE_CONFIG_KEY, normaliseConfig } from '../lib/summary';
 import { ConfigForm } from './config-form';
+import { useGadgetConfig } from './use-gadget-config';
 
 // FRG-30: classic gadget settings. Starts from the saved settings (Forge, else the Connect gadget's) and saves under
 // forgeConfig - the Connect 'configuration' property is left as it was.
 const App = () => {
-  const context = useProductContext();
+  const saved = useGadgetConfig();
   const [raw, setRaw] = useState(undefined);
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
   useEffect(() => {
-    if (context && raw === undefined) setRaw(savedConfig(context.extensionContext?.gadgetConfiguration) || {});
-  }, [context]);
+    if (saved !== undefined && raw === undefined) setRaw(saved);
+  }, [saved]);
 
   if (raw === undefined) return <Spinner label="Loading" />;
   const save = async () => {

@@ -106,3 +106,23 @@ export function sprintJql(filterJql, { sprintId, boardFilterId } = {}) {
   if (extra) parts.push(`(${extra})`);
   return parts.join(' AND ');
 }
+
+/** FRG-30: konfiguracja gadzetu Connect "Sprint Summary Gadget" (wlasciwosc elementu dashboardu `configuration`)
+ * -> surowa konfiguracja widgetu (wejscie normaliseConfig). Pomija autoUpdate i pelna liste statusow tablicy. */
+export function fromConnectConfig(c = {}) {
+  const raw = c && typeof c === 'object' ? c : {};
+  const ids = (list) => (Array.isArray(list) ? list : []).flatMap((s) => (Array.isArray(s?.value) ? s.value : [s?.value]));
+  return {
+    boardId: raw.board?.value?.id != null ? String(raw.board.value.id) : '',
+    boardName: raw.board?.value?.name || raw.board?.label || '',
+    filterId: raw.filter?.value?.id != null ? String(raw.filter.value.id) : '',
+    filterName: raw.filter?.value?.name || raw.filter?.label || '',
+    columns: (Array.isArray(raw.columns) ? raw.columns : []).map((col) => ({ name: col?.column || '', statuses: ids(col?.statuses) })),
+    showTotal: raw.showTotal,
+    showNotEstimated: raw.showNotEstimated,
+    closedSprints: raw.closedSprints,
+    storyPoints: raw.storyPoints,
+    items: raw.itemsCount,
+    pageSize: raw.recordsPerPage,
+  };
+}

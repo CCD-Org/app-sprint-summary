@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { DynamicTable, Heading, Link, SectionMessage, Spinner, Stack, Text, useProductContext } from '@forge/react';
-import { invoke } from '@forge/bridge';
+import { getSummary } from '../lib/jira-data';
+import { jira } from './jira';
 import { formatCell, measureHint, normaliseConfig } from '../lib/summary';
 
 const STATE = { closed: 'closed', active: 'active', future: 'future' };
@@ -15,7 +16,9 @@ export const SummaryView = ({ raw }) => {
   useEffect(() => {
     if (!raw || errors.length) return;
     setData(null);
-    invoke('getSummary', { config }).then(setData).catch((e) => setData({ error: String(e?.message || e) }));
+    let live = true;
+    getSummary(jira, config).then((r) => live && setData(r));
+    return () => { live = false; };
   }, [key]);
 
   if (raw === undefined) return <Spinner label="Loading" />;

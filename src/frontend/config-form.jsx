@@ -6,8 +6,9 @@ import { boardStatuses, searchBoards, searchFilters } from '../lib/jira-data';
 import { jira } from './jira';
 import { LIMITS, defaultColumns, normaliseConfig } from '../lib/summary';
 
-const NAME = xcss({ width: '140px' });
-const STATUSES = xcss({ minWidth: '260px', flexGrow: 1 });
+// FRG-40: settings panel of new dashboards is narrow - one column = name (full width) + Remove, statuses below
+const NAME = xcss({ flexGrow: 1, minWidth: '0' });
+const COLUMN = xcss({ paddingBlock: 'space.050', borderBottomWidth: 'border.width', borderBottomStyle: 'solid', borderBottomColor: 'color.border' });
 const NUMBER = xcss({ width: '120px' });
 const values = (sel) => (Array.isArray(sel) ? sel : sel ? [sel] : []).map((o) => o.value);
 
@@ -68,17 +69,19 @@ export const ConfigForm = ({ raw, onChange }) => {
         <Label labelFor="ss-col-0">Columns definitions</Label>
         {statuses === null && config.boardId && <Spinner size="small" label="Loading statuses" />}
         {columns.map((c, k) => (
-          <Inline key={`col${k}`} space="space.100" alignBlock="center">
-            <Box xcss={NAME}>
-              <Textfield id={`ss-col-${k}`} placeholder="Column" value={c.name || ''} onChange={(e) => setColumn(k, { name: e.target.value })} />
-            </Box>
-            <Box xcss={STATUSES}>
+          <Box key={`col${k}`} xcss={COLUMN}>
+            <Stack space="space.050">
+              <Inline space="space.100" alignBlock="center">
+                <Box xcss={NAME}>
+                  <Textfield id={`ss-col-${k}`} placeholder="Column name" value={c.name || ''} onChange={(e) => setColumn(k, { name: e.target.value })} />
+                </Box>
+                <Button appearance="subtle" iconBefore="trash" onClick={() => set({ columns: columns.filter((_, i) => i !== k) })}>Remove</Button>
+              </Inline>
               <Select isMulti placeholder="Statuses to aggregate" options={sOpts}
                 value={sOpts.filter((o) => (c.statuses || []).includes(o.value))}
                 onChange={(sel) => setColumn(k, { statuses: values(sel) })} />
-            </Box>
-            <Button appearance="subtle" iconBefore="trash" onClick={() => set({ columns: columns.filter((_, i) => i !== k) })}>Remove</Button>
-          </Inline>
+            </Stack>
+          </Box>
         ))}
         {columns.length < LIMITS.columns && (
           <Inline><Button appearance="subtle" iconBefore="add" onClick={() => set({ columns: [...columns, { name: '', statuses: [] }] })}>Add column</Button></Inline>

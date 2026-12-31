@@ -172,3 +172,12 @@ export function shapeOf(v, depth = 3) {
   }
   return v === null ? 'null' : typeof v;
 }
+
+/** FRG-41: true only when the context says the Marketplace license is inactive. No license info (development/staging,
+ * installation outside Marketplace) = not blocked. Field `active` (current), `isActive` (older contexts). */
+export function licenseInactive(license) {
+  if (!license || typeof license !== 'object') return false;
+  if (typeof license.active === 'boolean') return !license.active;
+  if (typeof license.isActive === 'boolean') return !license.isActive;
+  return false;
+}

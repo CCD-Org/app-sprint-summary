@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { DynamicTable, Heading, Link, SectionMessage, Spinner, Stack, Text, useProductContext } from '@forge/react';
 import { getSummary } from '../lib/jira-data';
 import { jira } from './jira';
-import { formatCell, measureHint, normaliseConfig } from '../lib/summary';
+import { formatCell, licenseInactive, measureHint, normaliseConfig } from '../lib/summary';
 
 const STATE = { closed: 'closed', active: 'active', future: 'future' };
 
@@ -13,14 +13,22 @@ export const SummaryView = ({ raw }) => {
   const [data, setData] = useState(null);
   const key = JSON.stringify(raw || {});
   const { config, errors } = normaliseConfig(raw || {});
+  const unlicensed = licenseInactive(context?.license);   // FRG-41
   useEffect(() => {
-    if (!raw || errors.length) return;
+    if (!raw || errors.length || unlicensed) return undefined;
     setData(null);
     let live = true;
     getSummary(jira, config).then((r) => live && setData(r));
     return () => { live = false; };
   }, [key]);
 
+  if (unlicensed) {
+    return (
+      <SectionMessage appearance="warning" title="Sprint summary license is inactive">
+        <Text>Ask your Jira administrator to check the Sprint Summary Gadget subscription in Apps - Manage apps.</Text>
+      </SectionMessage>
+    );
+  }
   if (raw === undefined) return <Spinner label="Loading" />;
   if (errors.length) {
     return (

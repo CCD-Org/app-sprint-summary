@@ -54,3 +54,14 @@ test('sprint JQL excludes sub-tasks and wraps the filter', () => {
   assert.equal(sprintJql('project = A ORDER BY Rank ASC', { sprintId: '12', boardFilterId: '10005' }),
     'sprint = 12 AND filter = 10005 AND issuetype not in subTaskIssueTypes() AND (project = A)');
 });
+
+test('licenseInactive: blocks only an explicitly inactive license', async () => {
+  const { licenseInactive } = await import('../src/lib/summary.js');
+  assert.equal(licenseInactive(undefined), false);
+  assert.equal(licenseInactive(null), false);
+  assert.equal(licenseInactive({}), false);
+  assert.equal(licenseInactive({ active: true }), false);
+  assert.equal(licenseInactive({ active: false }), true);
+  assert.equal(licenseInactive({ isActive: false }), true);
+  assert.equal(licenseInactive({ active: true, isActive: false }), false);
+});

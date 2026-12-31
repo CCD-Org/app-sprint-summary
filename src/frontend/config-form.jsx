@@ -2,13 +2,13 @@ import React, { useEffect, useState } from 'react';
 import {
   Box, Button, Checkbox, Inline, Label, Select, Spinner, Stack, Text, Textfield, xcss,
 } from '@forge/react';
-import { invoke } from '@forge/bridge';
+import { boardStatuses, searchBoards, searchFilters } from '../lib/jira-data';
+import { jira } from './jira';
 import { LIMITS, defaultColumns, normaliseConfig } from '../lib/summary';
 
 const NAME = xcss({ width: '140px' });
 const STATUSES = xcss({ minWidth: '260px', flexGrow: 1 });
 const NUMBER = xcss({ width: '120px' });
-const call = (name, payload) => invoke(name, payload).catch((e) => ({ error: String(e?.message || e) }));
 const values = (sel) => (Array.isArray(sel) ? sel : sel ? [sel] : []).map((o) => o.value);
 
 /** Settings form - shared by the widget edit view and the classic gadget edit view (FRG-30).
@@ -23,13 +23,13 @@ export const ConfigForm = ({ raw, onChange }) => {
   const set = (patch) => onChange({ ...cfg, ...patch });
 
   useEffect(() => {
-    call('searchBoards', { query: '' }).then((r) => (r.error ? setError(r.error) : setBoards(r.boards)));
-    call('searchFilters', { query: '' }).then((r) => r.filters && setFilters(r.filters));
+    searchBoards(jira, '').then((r) => (r.error ? setError(r.error) : setBoards(r.boards)));
+    searchFilters(jira, '').then((r) => r.filters && setFilters(r.filters));
   }, []);
   useEffect(() => {
     if (!config.boardId) { setStatuses([]); return; }
     setStatuses(null);
-    call('boardStatuses', { boardId: config.boardId }).then((r) => {
+    boardStatuses(jira, config.boardId).then((r) => {
       const list = r.statuses || [];
       setStatuses(list);
       if (!(cfg.columns || []).length && list.length) set({ columns: defaultColumns(list) });
@@ -51,13 +51,13 @@ export const ConfigForm = ({ raw, onChange }) => {
       <Stack space="space.050">
         <Label labelFor="ss-board">Select board</Label>
         <Select inputId="ss-board" options={bOpts} value={bOpts.find((o) => o.value === config.boardId) || null}
-          onInputChange={(q) => { call('searchBoards', { query: q || '' }).then((r) => r.boards && setBoards(r.boards)); }}
+          onInputChange={(q) => { searchBoards(jira, q || '').then((r) => r.boards && setBoards(r.boards)); }}
           onChange={(o) => set({ boardId: o?.value || '', boardName: o?.label || '', columns: [] })} />
       </Stack>
       <Stack space="space.050">
         <Label labelFor="ss-filter">Narrow results with filter</Label>
         <Select inputId="ss-filter" isClearable options={fOpts} value={fOpts.find((o) => o.value === config.filterId) || null}
-          onInputChange={(q) => { call('searchFilters', { query: q || '' }).then((r) => r.filters && setFilters(r.filters)); }}
+          onInputChange={(q) => { searchFilters(jira, q || '').then((r) => r.filters && setFilters(r.filters)); }}
           onChange={(o) => set({ filterId: o?.value || '', filterName: o?.label || '' })} />
       </Stack>
       <Stack space="space.050">

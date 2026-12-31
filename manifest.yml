@@ -9,8 +9,6 @@ modules:
       description: For a board, shows the sprints' progress - issues per status column, total and not estimated.
       thumbnail: resource:icons;sprint-summary.svg
       resource: widget
-      resolver:
-        function: resolver
       render: native
       edit:
         resource: widget-edit
@@ -30,8 +28,6 @@ modules:
       description: For a board, shows the sprints' progress - issues per status column, total and not estimated.
       thumbnail: resource:icons;sprint-summary.svg
       resource: gadget
-      resolver:
-        function: resolver
       render: native
       edit:
         resource: gadget-edit
@@ -39,8 +35,6 @@ modules:
       connectKeys:
         - one-pager-request
   function:
-    - key: resolver
-      handler: index.handler
     - key: migrate
       handler: index.migrate
 resources:
